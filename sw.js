@@ -1,5 +1,5 @@
 // MANAS AI Service Worker - network-first for same-origin GETs with app shell fallback
-const CACHE_NAME = 'manas-ai-v3';
+const CACHE_NAME = 'manas-ai-v4';
 const APP_SHELL = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -26,7 +26,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(req)
       .then((res) => {
-        if (res.ok) {
+        if (res.ok && res.type === 'basic') {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
         }
