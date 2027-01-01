@@ -2,7 +2,11 @@
   "name": "MANAS AI — Mewari IT Guru",
   "short_name": "MANAS AI",
   "description": "Voice-first Vernacular IT Mentor for Rural Rajasthan. Learn IT concepts in Mewari, Hindi & regional languages.",
+  "id": "./",
   "start_url": "./index.html",
+  "scope": "./",
+  "lang": "hi",
+  "categories": ["education"],
   "display": "standalone",
   "background_color": "#030712",
   "theme_color": "#6366f1",
@@ -12,7 +16,7 @@
       "src": "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>",
       "sizes": "192x192 512x512",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

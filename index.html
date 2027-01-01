@@ -113,6 +113,7 @@
             width: 38px;
             height: 38px;
             border-radius: 50%;
+            border: none;
             background: linear-gradient(135deg, #6366f1, #a855f7);
             display: flex;
             align-items: center;
@@ -146,6 +147,10 @@
         @keyframes pulse-avatar {
             0%, 100% { transform: scale(1); }
             50% { transform: scale(1.05); }
+        }
+        @keyframes spin-pulse {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.08) rotate(10deg); }
         }
         @keyframes pulse-red {
             from { transform: scale(1); }
@@ -308,7 +313,7 @@
 
         /* ── Chat Display ── */
         #chat {
-            height: 310px;
+            height: clamp(240px, 44vh, 360px);
             overflow-y: auto;
             background: var(--surface);
             border-radius: 20px;
@@ -695,10 +700,31 @@
             padding: 8px 14px;
             border-radius: 14px;
             font-size: 12px;
-            display: none;
             justify-content: space-between;
             align-items: center;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        button:focus-visible, a:focus-visible {
+            outline: 2px solid var(--purple-light);
+            outline-offset: 2px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body { padding: 8px; justify-content: flex-start; }
+            .app-container { padding: 14px; border-radius: 22px; gap: 11px; }
+            .quiz-toggle-btn { font-size: 11px; padding: 5px 8px; }
+            #mic { width: 60px; height: 60px; font-size: 24px; }
+            .ripple-ring { width: 60px; height: 60px; }
         }
 
         .install-btn {
@@ -723,9 +749,9 @@
         <!-- Top Navigation & Brand Header -->
         <div class="top-bar">
             <div class="badge-brand">
-                <div class="brand-avatar" id="avatarIcon" onclick="speakGreeting()" title="Tap to hear Guru intro">
+                <button type="button" class="brand-avatar" id="avatarIcon" onclick="handleAvatarClick()" title="Tap to hear Guru intro or stop voice" aria-label="Play Guru introduction or stop speaking">
                     🧠
-                </div>
+                </button>
                 <div>
                     <div class="brand-title">MANAS <span>AI</span></div>
                     <div style="font-size: 11px; color: var(--text-muted); font-weight: 500;">Mewari IT Guru · 2026</div>
@@ -733,13 +759,16 @@
             </div>
 
             <div class="top-controls">
-                <button class="quiz-toggle-btn" id="quizModeBtn" onclick="toggleQuizMode()" title="Toggle IT Quiz Mode">
+                <button type="button" class="quiz-toggle-btn" id="quizModeBtn" onclick="toggleQuizMode()" title="Toggle IT Quiz Mode" aria-pressed="false">
                     🎓 Quiz Mode
                 </button>
-                <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="Switch Theme">
+                <button type="button" class="icon-btn" onclick="toggleMute()" id="muteBtn" title="Mute or unmute voice" aria-label="Mute voice output" aria-pressed="false">
+                    🔊
+                </button>
+                <button type="button" class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="Switch Theme" aria-label="Switch color theme">
                     🌙
                 </button>
-                <button class="icon-btn" onclick="clearChat()" title="Clear Chat History">
+                <button type="button" class="icon-btn" onclick="clearChat()" title="Clear Chat History" aria-label="Clear chat history">
                     🗑️
                 </button>
             </div>
@@ -760,24 +789,24 @@
         </div>
 
         <!-- Language Selector Pills -->
-        <div class="lang-scroll">
-            <button class="lang-pill active" onclick="setLang('mewari', this)">🏰 मेवाड़ी (Mewari)</button>
-            <button class="lang-pill" onclick="setLang('hindi', this)">🇮🇳 हिन्दी (Hindi)</button>
-            <button class="lang-pill" onclick="setLang('bhojpuri', this)">🪔 भोजपुरी (Bhojpuri)</button>
-            <button class="lang-pill" onclick="setLang('gujarati', this)">🦁 ગુજરાતી (Gujarati)</button>
-            <button class="lang-pill" onclick="setLang('english', this)">🌐 English</button>
+        <div class="lang-scroll" role="group" aria-label="Select language">
+            <button type="button" class="lang-pill active" aria-pressed="true" onclick="setLang('mewari', this)">🏰 मेवाड़ी (Mewari)</button>
+            <button type="button" class="lang-pill" aria-pressed="false" onclick="setLang('hindi', this)">🇮🇳 हिन्दी (Hindi)</button>
+            <button type="button" class="lang-pill" aria-pressed="false" onclick="setLang('bhojpuri', this)">🪔 भोजपुरी (Bhojpuri)</button>
+            <button type="button" class="lang-pill" aria-pressed="false" onclick="setLang('gujarati', this)">🦁 ગુજરાતી (Gujarati)</button>
+            <button type="button" class="lang-pill" aria-pressed="false" onclick="setLang('english', this)">🌐 English</button>
         </div>
 
         <!-- Chat Conversation Area -->
-        <div id="chat">
+        <div id="chat" role="log" aria-live="polite" aria-relevant="additions">
             <div class="msg-group guru">
                 <div class="msg-sender">MANAS GURU</div>
                 <div class="msg-bubble">
-                    🙏 <b>खम्मा घणी सा!</b> म्हें MANAS हूँ — आपरो आपरो मेवाड़ी IT गुरु।<br><br>
+                    🙏 <b>खम्मा घणी सा!</b> म्हें MANAS हूँ — आपरो मेवाड़ी IT गुरु।<br><br>
                     🎙️ माइक दबाइने पूछो या नीचे टाइप करो — कंप्यूटर, RAM, Internet, Coding रो कोई भी सवाल!
                 </div>
                 <div class="bubble-actions">
-                    <button class="mini-action-btn" onclick="speakCurrentBubble(this)">🔊 सुणो</button>
+                    <button type="button" class="mini-action-btn" onclick="speakCurrentBubble(this)">🔊 सुणो</button>
                 </div>
             </div>
         </div>
@@ -790,9 +819,9 @@
         <!-- Text Input Row -->
         <div class="input-row">
             <div class="text-input-wrap">
-                <input type="text" id="textInput" placeholder="सवाल टाइप करो या माइक दबाओ..." autocomplete="off" />
+                <input type="text" id="textInput" aria-label="Type your IT question" placeholder="सवाल टाइप करो या माइक दबाओ..." autocomplete="off" />
             </div>
-            <button class="btn-send" onclick="sendText()" title="Send query">
+            <button type="button" class="btn-send" onclick="sendText()" title="Send query" aria-label="Send question">
                 ➤
             </button>
         </div>
@@ -800,7 +829,7 @@
         <!-- Voice Interaction Section -->
         <div class="voice-section">
             <div class="mic-btn-wrapper">
-                <button id="mic" onclick="startVoice()" title="Tap to Speak (Voice Input)">
+                <button type="button" id="mic" onclick="startVoice()" title="Tap to Speak (Voice Input)" aria-label="Start or stop voice input" aria-pressed="false">
                     🎤
                 </button>
                 <div class="ripple-ring ripple-ring-1"></div>
@@ -836,14 +865,19 @@
         let quizScore = 0;
         let quizTotal = 0;
         let isProcessing = false;
+        let isListening = false;
+        let isMuted = false;
+        let activeRecognition = null;
         let deferredPrompt = null;
         let conversationHistory = []; // Keeps context for conversation memory
+        const quizBankIndex = { mewari: 0, hindi: 0, bhojpuri: 0, gujarati: 0, english: 0 };
 
         // Language Configurations
         const langConfig = {
             mewari: {
                 name: 'मेवाड़ी',
                 voice: 'hi-IN',
+                htmlLang: 'hi',
                 prompt: "You are MANAS, a warm, wise Mewari IT Mentor from Udaipur, Rajasthan. Speak in natural Mewari language (written in Devanagari script). Use friendly Rajasthani words like 'खम्मा घणी', 'सा', 'म्हारो', 'आपरो', 'घणो चोखो'. Explain technical computer terms simply in 2-3 short sentences. Topic: IT & Computer Science.",
                 quizPrompt: "You are MANAS IT Guru. Generate ONE multiple-choice IT question in Mewari dialect (Devanagari script). Format strictly as:\nQ: [Question in Mewari]\nA: [Option A]\nB: [Option B]\nC: [Option C]\nD: [Option D]\nAns: [Correct letter A, B, C or D]\nExpl: [1 sentence explanation in Mewari]",
                 suggestions: [
@@ -853,12 +887,16 @@
                     "🛡️ Virus सूं कियां बचणो?"
                 ],
                 placeholder: "मेवाड़ी या हिन्दी में सवाल पूछो...",
+                micIdle: "माइक दबाइने बोलो",
                 listeningMsg: "सुण रया हां... बोलो सा 🎙️",
+                noSpeechMsg: "आवाज़ नहीं सुणी, फेर कोशिश करो",
+                deniedMsg: "माइक परमिशन बंद है — ब्राउज़र सेटिंग में चालू करो",
                 greeting: "खम्मा घणी सा! म्हें MANAS हूँ, आपरो मेवाड़ी IT गुरु। कंप्यूटर री कोई भी बात पूछो!"
             },
             hindi: {
                 name: 'हिन्दी',
                 voice: 'hi-IN',
+                htmlLang: 'hi',
                 prompt: "You are MANAS, a helpful IT Mentor. Respond in simple, clean Hindi (Devanagari script). Keep explanations clear, engaging, and in 2-3 short sentences. Topic: IT & Computer Science.",
                 quizPrompt: "You are MANAS IT Guru. Generate ONE multiple-choice IT question in Hindi. Format strictly as:\nQ: [Question in Hindi]\nA: [Option A]\nB: [Option B]\nC: [Option C]\nD: [Option D]\nAns: [Correct letter A, B, C or D]\nExpl: [1 sentence explanation in Hindi]",
                 suggestions: [
@@ -868,12 +906,16 @@
                     "🐍 Python क्या है?"
                 ],
                 placeholder: "हिन्दी में सवाल पूछें...",
+                micIdle: "माइक दबाकर बोलें",
                 listeningMsg: "सुन रहे हैं... बोलिए 🎙️",
+                noSpeechMsg: "आवाज़ नहीं सुनी, फिर प्रयास करें",
+                deniedMsg: "माइक की अनुमति दें — ब्राउज़र सेटिंग जांचें",
                 greeting: "नमस्ते! मैं मानस हूँ, आपका IT गुरु। कंप्यूटर विज्ञान के बारे में कुछ भी पूछें!"
             },
             bhojpuri: {
                 name: 'भोजपुरी',
                 voice: 'hi-IN',
+                htmlLang: 'hi',
                 prompt: "You are MANAS, a friendly IT Guru who explains IT concepts in natural Bhojpuri language (in Devanagari script). Keep responses warm, lively, and in 2-3 short sentences.",
                 quizPrompt: "Generate ONE multiple-choice IT question in Bhojpuri. Format strictly as:\nQ: [Question in Bhojpuri]\nA: [Option A]\nB: [Option B]\nC: [Option C]\nD: [Option D]\nAns: [Correct letter A, B, C or D]\nExpl: [1 sentence explanation in Bhojpuri]",
                 suggestions: [
@@ -883,12 +925,16 @@
                     "📱 Software का होला?"
                 ],
                 placeholder: "भोजपुरी में सवाल पूछीं...",
+                micIdle: "माइक दबा के बोलीं",
                 listeningMsg: "सुनत बानी... बोलीं 🎙️",
+                noSpeechMsg: "आवाज ना सुनाइल, फेर कोशिश करीं",
+                deniedMsg: "माइक परमिशन चालू करीं",
                 greeting: "प्रणाम! हम मानस हईं, राउर IT गुरु। कम्प्यूटर के बारे में कुछ भी पूछीं!"
             },
             gujarati: {
                 name: 'ગુજરાતી',
                 voice: 'gu-IN',
+                htmlLang: 'gu',
                 prompt: "You are MANAS, an IT Guru who explains computer science in natural Gujarati language (Gujarati script). Keep responses clear, practical, and in 2-3 sentences.",
                 quizPrompt: "Generate ONE multiple-choice IT question in Gujarati. Format strictly as:\nQ: [Question in Gujarati]\nA: [Option A]\nB: [Option B]\nC: [Option C]\nD: [Option D]\nAns: [Correct letter A, B, C or D]\nExpl: [1 sentence explanation in Gujarati]",
                 suggestions: [
@@ -898,12 +944,16 @@
                     "💻 કોડિંગ શું છે?"
                 ],
                 placeholder: "ગુજરાતીમાં પ્રશ્ન પૂછો...",
+                micIdle: "માઇક દબાવીને બોલો",
                 listeningMsg: "સાંભળી રહ્યા છીએ... બોલો 🎙️",
+                noSpeechMsg: "અવાજ સંભળાયો નથી, ફરી પ્રયત્ન કરો",
+                deniedMsg: "માઇક પરવાનગી ચાલુ કરો",
                 greeting: "કેમ છો! હું માનસ છું, તમારો IT ગુરુ. કમ્પ્યુટર વિશે કંઈ પણ પૂછો!"
             },
             english: {
                 name: 'English',
                 voice: 'en-IN',
+                htmlLang: 'en',
                 prompt: "You are MANAS, an IT Guru helping rural students learn technology. Respond in simple, beginner-friendly English with everyday analogies. Keep it to 2-3 clear sentences.",
                 quizPrompt: "Generate ONE multiple-choice IT question in simple English. Format strictly as:\nQ: [Question]\nA: [Option A]\nB: [Option B]\nC: [Option C]\nD: [Option D]\nAns: [Correct letter A, B, C or D]\nExpl: [1 sentence explanation]",
                 suggestions: [
@@ -913,7 +963,10 @@
                     "☁️ What is Cloud Computing?"
                 ],
                 placeholder: "Ask any IT question...",
+                micIdle: "Tap mic to speak",
                 listeningMsg: "Listening... speak now 🎙️",
+                noSpeechMsg: "Didn't catch that, try again",
+                deniedMsg: "Microphone blocked — allow access in browser settings",
                 greeting: "Hello! I am MANAS, your IT Mentor. Ask me any computer question!"
             }
         };
@@ -924,6 +977,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             renderSuggestions();
             initTheme();
+            initMute();
             initPWA();
             setupNetworkListeners();
         });
@@ -932,15 +986,26 @@
            Language Switching
            -------------------------------------------------------------------------- */
         function setLang(langKey, btnEl) {
+            if (!langConfig[langKey]) return;
             currentLang = langKey;
-            document.querySelectorAll('.lang-pill').forEach(el => el.classList.remove('active'));
-            if (btnEl) btnEl.classList.add('active');
+            document.querySelectorAll('.lang-pill').forEach(el => {
+                el.classList.remove('active');
+                el.setAttribute('aria-pressed', 'false');
+            });
+            if (btnEl) {
+                btnEl.classList.add('active');
+                btnEl.setAttribute('aria-pressed', 'true');
+            }
 
             const cfg = langConfig[currentLang];
+            document.documentElement.lang = cfg.htmlLang;
             document.getElementById('textInput').placeholder = cfg.placeholder;
+            if (!isListening) {
+                document.getElementById('micStatusText').textContent = cfg.micIdle;
+            }
             renderSuggestions();
 
-            if (isQuizMode) {
+            if (isQuizMode && !isProcessing) {
                 requestQuizQuestion();
             }
         }
@@ -954,10 +1019,12 @@
             const list = langConfig[currentLang].suggestions;
             list.forEach(item => {
                 const btn = document.createElement('button');
+                btn.type = 'button';
                 btn.className = 'sugg-chip';
                 btn.textContent = item;
                 btn.onclick = () => {
-                    document.getElementById('textInput').value = item.replace(/^[💾🌐⚡🛡️📱💻☁️]\s*/, '');
+                    if (isProcessing) return;
+                    document.getElementById('textInput').value = item.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F]+\s*/u, '');
                     sendText();
                 };
                 container.appendChild(btn);
@@ -965,7 +1032,7 @@
         }
 
         /* --------------------------------------------------------------------------
-           Theme Management (Dark / Light)
+           Theme & Voice Mute Management
            -------------------------------------------------------------------------- */
         function initTheme() {
             const saved = localStorage.getItem('manas_theme') || 'dark';
@@ -981,6 +1048,38 @@
             document.getElementById('themeBtn').textContent = next === 'dark' ? '🌙' : '☀️';
         }
 
+        function initMute() {
+            isMuted = localStorage.getItem('manas_muted') === '1';
+            updateMuteButton();
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            localStorage.setItem('manas_muted', isMuted ? '1' : '0');
+            if (isMuted && synth) {
+                synth.cancel();
+                setGuruState('idle', 'SYSTEM READY');
+            }
+            updateMuteButton();
+        }
+
+        function updateMuteButton() {
+            const btn = document.getElementById('muteBtn');
+            btn.textContent = isMuted ? '🔇' : '🔊';
+            btn.setAttribute('aria-pressed', String(isMuted));
+            btn.setAttribute('aria-label', isMuted ? 'Unmute voice output' : 'Mute voice output');
+            btn.title = isMuted ? 'Unmute voice' : 'Mute voice';
+        }
+
+        function handleAvatarClick() {
+            if (synth && synth.speaking) {
+                synth.cancel();
+                setGuruState('idle', 'SYSTEM READY');
+                return;
+            }
+            speakGreeting();
+        }
+
         /* --------------------------------------------------------------------------
            Quiz Mode Toggle & Generation
            -------------------------------------------------------------------------- */
@@ -989,12 +1088,13 @@
             const btn = document.getElementById('quizModeBtn');
             const scoreBadge = document.getElementById('quizScoreBadge');
 
+            btn.setAttribute('aria-pressed', String(isQuizMode));
             if (isQuizMode) {
                 btn.classList.add('active');
                 btn.textContent = '🎓 Quiz ON';
                 scoreBadge.style.display = 'inline-block';
                 addSystemMessage("🎉 <b>Quiz Mode Activated!</b> IT सवाल तैयार हो रया है...");
-                requestQuizQuestion();
+                if (!isProcessing) requestQuizQuestion();
             } else {
                 btn.classList.remove('active');
                 btn.textContent = '🎓 Quiz Mode';
@@ -1080,6 +1180,24 @@
                     opts: { A: "गाना बजावल", B: "चालू काम के खूब तेज़ी से चलावल", C: "कम्प्यूटर बंद कइल", D: "फोटो खींचल" },
                     ans: "B",
                     expl: "RAM अस्थाई मेमोरी ह जवना से चालू ऐप खूब तेज़ चलेला।"
+                },
+                {
+                    q: "इंटरनेट पर वेबसाइट खोले खातिर का इस्तेमाल होला?",
+                    opts: { A: "वेब ब्राउज़र (Chrome, Edge)", B: "कैलकुलेटर", C: "नोटपैड", D: "चार्जर" },
+                    ans: "A",
+                    expl: "वेब ब्राउज़र से इंटरनेट के हर वेबसाइट आ जानकारी देखल जा सकेला।"
+                },
+                {
+                    q: "वायरस से कम्प्यूटर बचावे खातिर का ज़रूरी बा?",
+                    opts: { A: "एंटीवायरस सॉफ्टवेयर", B: "नया माउस", C: "बड़ा स्क्रीन", D: "स्पीकर" },
+                    ans: "A",
+                    expl: "एंटीवायरस खराब प्रोग्राम के रोक के डेटा के सुरक्षित रखेला।"
+                },
+                {
+                    q: "फाइल हमेशा खातिर सेव रखे खातिर का लागेला?",
+                    opts: { A: "RAM", B: "Hard Disk / SSD", C: "Keyboard", D: "Mouse" },
+                    ans: "B",
+                    expl: "Hard Disk आ SSD स्थाई स्टोरेज ह, बिजली जाए के बादो डेटा ना मिटे।"
                 }
             ],
             gujarati: [
@@ -1094,6 +1212,24 @@
                     opts: { A: "Read Access Memory", B: "Random Access Memory", C: "Run All Memory", D: "Real Action Mode" },
                     ans: "B",
                     expl: "RAM એટલે Random Access Memory, જે કમ્પ્યુટરની અસ્થાયી ઝડપી મેમરી છે."
+                },
+                {
+                    q: "વેબસાઇટ ખોલવા માટે શેનો ઉપયોગ થાય છે?",
+                    opts: { A: "વેબ બ્રાઉઝર (Chrome, Edge)", B: "કેલ્ક્યુલેટર", C: "પેઇન્ટ", D: "ચાર્જર" },
+                    ans: "A",
+                    expl: "વેબ બ્રાઉઝર ઇન્ટરનેટ પરની વેબસાઇટ્સ જોવા માટે વપરાય છે."
+                },
+                {
+                    q: "કમ્પ્યુટરને વાયરસથી બચાવવા શું જરૂરી છે?",
+                    opts: { A: "નવો કીબોર્ડ", B: "એન્ટિવાયરસ સોફ્ટવેર", C: "સ્પીકર", D: "માઉસ પેડ" },
+                    ans: "B",
+                    expl: "એન્ટિવાયરસ જોખમી પ્રોગ્રામ્સને શોધીને તમારો ડેટા સુરક્ષિત રાખે છે."
+                },
+                {
+                    q: "ડેટાને કાયમ માટે સાચવવા શું વપરાય છે?",
+                    opts: { A: "RAM", B: "Hard Disk / SSD", C: "Monitor", D: "Cache" },
+                    ans: "B",
+                    expl: "Hard Disk અને SSD કાયમી સ્ટોરેજ છે, કમ્પ્યુટર બંધ થવા છતાં ડેટા સચવાય છે."
                 }
             ],
             english: [
@@ -1114,13 +1250,25 @@
                     opts: { A: "Screen Guard", B: "Antivirus Software", C: "Power Cable", D: "Mouse Pad" },
                     ans: "B",
                     expl: "Antivirus software detects and removes threats, safeguarding your system and data."
+                },
+                {
+                    q: "Which storage keeps your files saved even after turning off the computer?",
+                    opts: { A: "RAM", B: "Hard Disk / SSD", C: "CPU Register", D: "Cache" },
+                    ans: "B",
+                    expl: "Hard disks and SSDs are non-volatile storage, so saved files remain after power off."
+                },
+                {
+                    q: "What software is used to open websites on the Internet?",
+                    opts: { A: "Web Browser (e.g. Chrome)", B: "Calculator", C: "File Zip Tool", D: "Device Driver" },
+                    ans: "A",
+                    expl: "A web browser fetches and displays web pages from the Internet."
                 }
             ]
         };
 
-        let currentQuizIndex = 0;
-
         async function requestQuizQuestion() {
+            if (isProcessing) return;
+            isProcessing = true;
             setGuruState('thinking', 'QUIZ PREPARING...');
             showTypingIndicator();
 
@@ -1128,28 +1276,36 @@
             const prompt = `${cfg.quizPrompt}\nGenerate a fresh, unique question. Seed: ${Date.now()}`;
 
             try {
+                if (!navigator.onLine) throw new Error("Offline");
                 const url = `https://text.pollinations.ai/${encodeURIComponent(prompt)}`;
                 const response = await fetchWithTimeout(url, {}, 5000);
                 if (!response.ok) throw new Error("Quiz API Error");
                 const rawText = await response.text();
                 const parsed = parseQuizText(rawText);
                 if (parsed && parsed.qText && parsed.opts.A && parsed.opts.B && parsed.opts.C && parsed.opts.D && parsed.correctAns) {
-                    removeTypingIndicator();
-                    setGuruState('idle', 'SYSTEM READY');
-                    renderQuizCardData(parsed.qText, parsed.opts, parsed.correctAns, parsed.explanation);
+                    setApiBadge(true);
+                    renderQuizCardData(parsed.qText, parsed.opts, parsed.correctAns, parsed.explanation || cfg.greeting);
                     return;
                 }
                 throw new Error("Could not parse AI quiz accurately");
             } catch (err) {
                 console.warn("Using verified bank quiz question...", err);
-                removeTypingIndicator();
-                setGuruState('idle', 'SYSTEM READY');
+                setApiBadge(false);
                 renderBankQuiz();
+            } finally {
+                removeTypingIndicator();
+                if (!synth || !synth.speaking) {
+                    setGuruState('idle', 'SYSTEM READY');
+                }
+                isProcessing = false;
             }
         }
 
         function parseQuizText(rawText) {
-            const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+            const lines = String(rawText || '')
+                .split('\n')
+                .map(l => l.replace(/[*_`]/g, '').trim())
+                .filter(Boolean);
             let qText = "";
             let opts = { A: "", B: "", C: "", D: "" };
             let correctAns = "";
@@ -1167,7 +1323,6 @@
                 } else if (/^D[:.)]/i.test(l)) {
                     opts.D = l.replace(/^D[:.)]\s*/i, '');
                 } else if (/^(Ans|Answer|Correct)[:.]/i.test(l)) {
-                    // Extract the letter AFTER the label (ignoring 'A' in 'Ans' or 'Answer')
                     const rest = l.replace(/^(Ans|Answer|Correct)[:.]\s*/i, '').trim();
                     const m = rest.match(/^[A-D]\b/i) || rest.match(/[A-D]/i);
                     if (m) correctAns = m[0].toUpperCase();
@@ -1181,8 +1336,9 @@
 
         function renderBankQuiz() {
             const list = quizQuestionBank[currentLang] || quizQuestionBank['hindi'];
-            const item = list[currentQuizIndex % list.length];
-            currentQuizIndex++;
+            const idx = quizBankIndex[currentLang] || 0;
+            const item = list[idx % list.length];
+            quizBankIndex[currentLang] = idx + 1;
             renderQuizCardData(item.q, item.opts, item.ans, item.expl);
         }
 
@@ -1221,7 +1377,9 @@
 
             ['A', 'B', 'C', 'D'].forEach(letter => {
                 const optBtn = document.createElement('button');
+                optBtn.type = 'button';
                 optBtn.className = 'quiz-opt-btn';
+                optBtn.dataset.letter = letter;
                 optBtn.innerHTML = `<b>${letter}.</b> ${escapeHtml(opts[letter] || letter)}`;
                 optBtn.onclick = () => handleQuizAnswer(optBtn, letter, correctAns, explanation, card);
                 optContainer.appendChild(optBtn);
@@ -1252,8 +1410,7 @@
                 selectedBtn.classList.add('wrong');
                 selectedBtn.innerHTML += ' ❌';
                 allBtns.forEach(b => {
-                    const textContent = b.innerText.trim();
-                    if (textContent.startsWith(correctLetter + '.') || textContent.startsWith(correctLetter + ')')) {
+                    if ((b.dataset.letter || '').toUpperCase() === correctLetter.toUpperCase()) {
                         b.classList.add('correct');
                         b.innerHTML += ' ✅ <b>(सही उत्तर)</b>';
                     }
@@ -1292,30 +1449,42 @@
                 { match: /ram|rom|memory/i, ans: "RAM (Random Access Memory) कंप्यूटर री अस्थायी मेमोरी है सा। ओ चालू काम ने तेज़ करे, पण कंप्यूटर बंद होता ही खाली हो जावे।" },
                 { match: /cpu|processor|दिमाग/i, ans: "CPU कंप्यूटर रो 'दिमाग' है सा! ओ सारा हिसाब-किताब, गणना और काम चलावण रो मुख्य भाग होवे है।" },
                 { match: /internet|net|इंटरनेट/i, ans: "इंटरनेट दुनिया भर रा कंप्युटरां रो एक बड़ो जाळो (Network) है सा, जिण सूं आपां सूचना और संदेश पलक झपकतां भेज सकां।" },
-                { match: /virus|सुरक्षा|हैक/i, ans: "कंप्यूटर वायरस एक खोटा प्रोग्राम होवे सा जो फाइलां खराब करे। ईं सूं बचाव खातर एंटीवायरस राकणो ज़रूरी है।" },
-                { match: /coding|python|program/i, ans: "कोडिंग कंप्यूटर ने आपणी भाषा में काम सिखावण री कला है सा। ईं सूं नवा ऐप और वेबसाइट बणे है।" }
+                { match: /virus|सुरक्षा|हैक|password|phish/i, ans: "कंप्यूटर वायरस एक खोटा प्रोग्राम होवे सा जो फाइलां खराब करे। ईं सूं बचाव खातर एंटीवायरस राखणो और मजबूत पासवर्ड लगावणो ज़रूरी है।" },
+                { match: /coding|python|program|javascript|html/i, ans: "कोडिंग कंप्यूटर ने आपणी भाषा में काम सिखावण री कला है सा। ईं सूं नवा ऐप और वेबसाइट बणे है।" },
+                { match: /software|hardware|सॉफ्टवेयर|हार्डवेयर/i, ans: "हार्डवेयर वो भाग है जिणने आपां छू सकां (जैसे कीबोर्ड, माउस), और सॉफ्टवेयर वो प्रोग्राम है जो ईं मशीन ने चलावे है सा।" },
+                { match: /cloud|क्लाउड/i, ans: "क्लाउड कंप्यूटिंग मतलब आपरो डेटा घर रा कंप्यूटर री बजाय इंटरनेट रा सुरक्षित सर्वर पर राखणो, ताकि कहीं सूं भी खुल सके सा।" }
             ],
             hindi: [
                 { match: /ram|rom|memory/i, ans: "RAM (Random Access Memory) कंप्यूटर की तेज़ अस्थायी मेमोरी है। यह चालू प्रोग्राम्स को तेज़ चलाती है, लेकिन स्विच ऑफ होते ही डेटा हट जाता है।" },
                 { match: /cpu|processor|दिमाग/i, ans: "CPU को कंप्यूटर का दिमाग कहते हैं। यह सभी निर्देशों को प्रोसेस करता है और सारे हार्डवेयर को नियंत्रित करता है।" },
                 { match: /internet|net|इंटरनेट/i, ans: "इंटरनेट दुनिया भर के कंप्यूटरों का एक विशाल नेटवर्क है, जिसके ज़रिये सूचना और डेटा का आदान-प्रदान सेकंडों में होता है।" },
-                { match: /virus|सुरक्षा|हैक/i, ans: "कंप्यूटर वायरस एक दुर्भावनापूर्ण सॉफ़्टवेयर है जो डेटा चुरा या नष्ट कर सकता है। सुरक्षित ब्राउज़िंग और एंटीवायरस से बचें।" },
-                { match: /coding|python|program/i, ans: "कोडिंग का मतलब कंप्यूटर को निर्देश देना है। Python और JavaScript जैसी भाषाओं से ऐप, गेम और वेबसाइट्स बनती हैं।" }
+                { match: /virus|सुरक्षा|हैक|password|phish/i, ans: "कंप्यूटर वायरस एक दुर्भावनापूर्ण सॉफ़्टवेयर है जो डेटा चुरा या नष्ट कर सकता है। सुरक्षित ब्राउज़िंग, मजबूत पासवर्ड और एंटीवायरस से बचें।" },
+                { match: /coding|python|program|javascript|html/i, ans: "कोडिंग का मतलब कंप्यूटर को निर्देश देना है। Python और JavaScript जैसी भाषाओं से ऐप, गेम और वेबसाइट्स बनती हैं।" },
+                { match: /software|hardware|सॉफ्टवेयर|हार्डवेयर/i, ans: "हार्डवेयर कंप्यूटर के वे हिस्से हैं जिन्हें हम छू सकते हैं (कीबोर्ड, स्क्रीन), जबकि सॉफ़्टवेयर वे प्रोग्राम हैं जो इन्हें चलाते हैं।" },
+                { match: /cloud|क्लाउड/i, ans: "क्लाउड कंप्यूटिंग के ज़रिये डेटा और ऐप्स आपके फोन की जगह इंटरनेट के सुरक्षित सर्वर पर रहते हैं, जिन्हें कहीं से भी एक्सेस किया जा सकता है।" }
             ],
             bhojpuri: [
                 { match: /ram|rom|memory/i, ans: "RAM कम्प्यूटर के अस्थाई मेमोरी ह, जवना से चालू काम खूब तेज़ी से चलेला।" },
-                { match: /cpu|processor/i, ans: "CPU कम्प्यूटर के दिमाग ह, जवन हर एक काम आ हिसाब-किताब के सम्हाले ला।" },
-                { match: /internet|net/i, ans: "इंटरनेट दुनिया भर के कम्प्यूटरन के जोड़ल एगो जाला ह, जवना से जानकारी तुरंते मिल जाला।" }
+                { match: /cpu|processor|दिमाग/i, ans: "CPU कम्प्यूटर के दिमाग ह, जवन हर एक काम आ हिसाब-किताब के सम्हाले ला।" },
+                { match: /internet|net|इंटरनेट/i, ans: "इंटरनेट दुनिया भर के कम्प्यूटरन के जोड़ल एगो जाला ह, जवना से जानकारी तुरंते मिल जाला।" },
+                { match: /software|hardware|सॉफ्टवेयर|हार्डवेयर/i, ans: "जवना हिस्सा के हाथ से छू सकीं ऊ हार्डवेयर ह, आ जवन प्रोग्राम चलावेला ऊ सॉफ्टवेयर ह।" },
+                { match: /virus|सुरक्षा|हैक|password/i, ans: "वायरस कम्प्यूटर के नुकसान पहुँचावेला। एसे बचे खातिर एंटीवायरस आ मजबूत पासवर्ड राखीं।" }
             ],
             gujarati: [
                 { match: /ram|rom|memory/i, ans: "RAM કમ્પ્યુટરની અસ્થાયી મેમરી છે જે પ્રોગ્રામ્સને ઝડપથી ચલાવવામાં મદદ કરે છે." },
-                { match: /cpu|processor/i, ans: "CPU કમ્પ્યુટરનું મગજ છે, જે તમામ ગણતરીઓ અને કાર્યોનું સંચાલન કરે છે." },
-                { match: /internet|net/i, ans: "ઇન્ટરનેટ વિશ્વભરના કમ્પ્યુટર્સનું નેટવર્ક છે, જે માહિતીની ત્વરિત આપ-લે કરે છે." }
+                { match: /cpu|processor|મગજ/i, ans: "CPU કમ્પ્યુટરનું મગજ છે, જે તમામ ગણતરીઓ અને કાર્યોનું સંચાલન કરે છે." },
+                { match: /internet|net|ઇન્ટરનેટ/i, ans: "ઇન્ટરનેટ વિશ્વભરના કમ્પ્યુટર્સનું નેટવર્ક છે, જે માહિતીની ત્વરિત આપ-લે કરે છે." },
+                { match: /coding|python|program|કોડિંગ/i, ans: "કોડિંગ એટલે કમ્પ્યુટરને સૂચનાઓ આપવાની ભાષા. Python અને JavaScript થી એપ્સ અને વેબસાઇટ બને છે." },
+                { match: /virus|વાયરસ|password/i, ans: "વાયરસ તમારા ડેટાને નુકસાન પહોંચાડી શકે છે. તેનાથી બચવા એન્ટિવાયરસ અને મજબૂત પાસવર્ડ વાપરો." }
             ],
             english: [
                 { match: /ram|rom|memory/i, ans: "RAM (Random Access Memory) is short-term fast memory that holds data your CPU needs right now. It resets when powered off." },
                 { match: /cpu|processor/i, ans: "The CPU (Central Processing Unit) is the brain of the computer that executes calculations and runs software instructions." },
-                { match: /internet|net/i, ans: "The Internet is a massive global network connecting billions of devices for instant communication and data sharing." }
+                { match: /internet|net/i, ans: "The Internet is a massive global network connecting billions of devices for instant communication and data sharing." },
+                { match: /cloud/i, ans: "Cloud computing lets you store files and run apps on remote internet servers instead of only your device, so you can access them anywhere." },
+                { match: /virus|cyber|hack|password|phish/i, ans: "Malware and viruses harm or steal data. Stay safe with strong unique passwords, antivirus software, and by avoiding suspicious links." },
+                { match: /coding|python|program|javascript|html/i, ans: "Coding means writing step-by-step instructions for computers using languages like Python, HTML, and JavaScript to build apps and sites." },
+                { match: /software|hardware/i, ans: "Hardware is the physical parts you can touch (screen, keyboard), while software is the apps and programs that run on them." }
             ]
         };
 
@@ -1348,12 +1517,25 @@
             }
         }
 
+        function isUsableAIResponse(txt) {
+            return Boolean(txt && txt.length > 5 && !/^\s*</.test(txt));
+        }
+
         async function getAIResponse(userQuery) {
             const cfg = langConfig[currentLang];
             const cleanQuery = userQuery.trim();
+            if (!navigator.onLine) {
+                setApiBadge(false);
+                return getSmartFallback(cleanQuery);
+            }
 
-            // Build concise, high-speed prompt
-            const promptText = `${cfg.prompt} Answer concisely in 2 short sentences. Question: ${cleanQuery}`;
+            // Include the last 4 prior turns for short follow-up context
+            const recentContext = conversationHistory
+                .slice(-5, -1)
+                .map(m => `${m.role === 'user' ? 'Student' : 'Guru'}: ${m.text}`)
+                .join('\n');
+            const contextBlock = recentContext ? `Recent chat:\n${recentContext}\n` : '';
+            const promptText = `${cfg.prompt} Answer concisely in 2 short sentences.\n${contextBlock}Question: ${cleanQuery}`;
 
             // Strategy 1: Fast direct prompt
             try {
@@ -1361,7 +1543,10 @@
                 const res1 = await fetchWithTimeout(url1, {}, 6000);
                 if (res1.ok) {
                     const txt = (await res1.text()).replace(/[*#_~`]/g, '').trim();
-                    if (txt && txt.length > 5) return txt;
+                    if (isUsableAIResponse(txt)) {
+                        setApiBadge(true);
+                        return txt;
+                    }
                 }
             } catch (e) {
                 console.warn("Strategy 1 timed out, trying Strategy 2...", e);
@@ -1373,13 +1558,17 @@
                 const res2 = await fetchWithTimeout(url2, {}, 6000);
                 if (res2.ok) {
                     const txt = (await res2.text()).replace(/[*#_~`]/g, '').trim();
-                    if (txt && txt.length > 5) return txt;
+                    if (isUsableAIResponse(txt)) {
+                        setApiBadge(true);
+                        return txt;
+                    }
                 }
             } catch (e) {
                 console.warn("Strategy 2 timed out, using smart knowledge base...", e);
             }
 
             // Strategy 3: Guaranteed instant knowledge base response (never fails!)
+            setApiBadge(false);
             return getSmartFallback(cleanQuery);
         }
 
@@ -1402,10 +1591,14 @@
             appendMessage('guru', answer);
             conversationHistory.push({ role: 'guru', text: answer });
 
-            setGuruState('speaking', 'SPEAKING...');
-            speak(answer, () => {
+            if (synth && !isMuted) {
+                setGuruState('speaking', 'SPEAKING...');
+                speak(answer, () => {
+                    setGuruState('idle', 'SYSTEM READY');
+                });
+            } else {
                 setGuruState('idle', 'SYSTEM READY');
-            });
+            }
 
             isProcessing = false;
         }
@@ -1435,16 +1628,18 @@
 
                 // Listen button
                 const ttsBtn = document.createElement('button');
+                ttsBtn.type = 'button';
                 ttsBtn.className = 'mini-action-btn';
                 ttsBtn.innerHTML = '🔊 सुणो';
-                ttsBtn.onclick = () => speak(text);
+                ttsBtn.onclick = () => speak(text, undefined, true);
                 actions.appendChild(ttsBtn);
 
                 // Share button (Web Share API)
                 const shareBtn = document.createElement('button');
+                shareBtn.type = 'button';
                 shareBtn.className = 'mini-action-btn';
                 shareBtn.innerHTML = '📤 Share';
-                shareBtn.onclick = () => shareAnswer(text);
+                shareBtn.onclick = () => shareAnswer(text, shareBtn);
                 actions.appendChild(shareBtn);
 
                 group.appendChild(actions);
@@ -1504,17 +1699,23 @@
            Voice Recognition (Speech-to-Text)
            -------------------------------------------------------------------------- */
         function startVoice() {
+            if (isListening && activeRecognition) {
+                activeRecognition.stop();
+                return;
+            }
             if (isProcessing) return;
-            synth.cancel();
+            if (synth) synth.cancel();
 
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRecognition) {
-                alert("Voice recognition is best supported on Google Chrome or MS Edge.\nPlease use Chrome for the best experience!");
+                addSystemMessage("🎙️ Voice recognition works best in <b>Google Chrome</b> or <b>Microsoft Edge</b>.");
                 return;
             }
 
             const recognition = new SpeechRecognition();
-            recognition.lang = langConfig[currentLang].voice;
+            const cfg = langConfig[currentLang];
+            activeRecognition = recognition;
+            recognition.lang = cfg.voice;
             recognition.interimResults = false;
             recognition.maxAlternatives = 1;
 
@@ -1522,39 +1723,53 @@
             const micStatus = document.getElementById('micStatusText');
 
             recognition.onstart = () => {
+                isListening = true;
                 micBtn.classList.add('listening');
-                micStatus.textContent = langConfig[currentLang].listeningMsg;
+                micBtn.setAttribute('aria-pressed', 'true');
+                micStatus.textContent = cfg.listeningMsg;
                 setGuruState('listening', 'LISTENING...');
             };
 
             recognition.onresult = (event) => {
                 const query = event.results[0][0].transcript;
+                isListening = false;
+                activeRecognition = null;
                 micBtn.classList.remove('listening');
-                micStatus.textContent = "माइक दबाइने बोलो";
+                micBtn.setAttribute('aria-pressed', 'false');
+                micStatus.textContent = langConfig[currentLang].micIdle;
                 setGuruState('idle', 'SYSTEM READY');
                 processQuery(query);
             };
 
             recognition.onerror = (event) => {
+                isListening = false;
+                activeRecognition = null;
                 micBtn.classList.remove('listening');
-                micStatus.textContent = "आवाज़ नहीं सुनी, फिर प्रयास करें";
+                micBtn.setAttribute('aria-pressed', 'false');
+                const errCfg = langConfig[currentLang];
+                micStatus.textContent = event.error === 'not-allowed' ? errCfg.deniedMsg : errCfg.noSpeechMsg;
                 setGuruState('idle', 'SYSTEM READY');
                 setTimeout(() => {
-                    micStatus.textContent = "माइक दबाइने बोलो";
-                }, 2500);
+                    if (!isListening) micStatus.textContent = langConfig[currentLang].micIdle;
+                }, 3000);
             };
 
             recognition.onend = () => {
-                micBtn.classList.remove('listening');
-                if (document.getElementById('statusLabel').textContent === 'LISTENING...') {
+                if (isListening) {
+                    isListening = false;
+                    activeRecognition = null;
+                    micBtn.classList.remove('listening');
+                    micBtn.setAttribute('aria-pressed', 'false');
                     setGuruState('idle', 'SYSTEM READY');
-                    micStatus.textContent = "माइक दबाइने बोलो";
+                    micStatus.textContent = langConfig[currentLang].micIdle;
                 }
             };
 
             try {
                 recognition.start();
             } catch (e) {
+                isListening = false;
+                activeRecognition = null;
                 console.error("Speech recognition already running", e);
             }
         }
@@ -1562,19 +1777,42 @@
         /* --------------------------------------------------------------------------
            Text-to-Speech (Voice Output)
            -------------------------------------------------------------------------- */
-        function speak(text, onCompleteCallback) {
-            if (!synth) return;
+        function pickBestVoice(voices, targetLang) {
+            if (!Array.isArray(voices) || voices.length === 0) return null;
+            const norm = String(targetLang || '').toLowerCase();
+            const prefix = norm.split('-')[0];
+            const nameHints = { hi: 'hindi', gu: 'gujarati', en: 'english' };
+            const hint = nameHints[prefix];
+
+            return (
+                voices.find(v => String(v.lang).toLowerCase() === norm) ||
+                voices.find(v => {
+                    const vl = String(v.lang).toLowerCase();
+                    return vl === prefix || vl.startsWith(prefix + '-');
+                }) ||
+                (hint ? voices.find(v => String(v.name).toLowerCase().includes(hint)) : null) ||
+                null
+            );
+        }
+
+        function speak(text, onCompleteCallback, forceSpeak = false) {
+            if (!synth || (isMuted && !forceSpeak)) {
+                if (onCompleteCallback) onCompleteCallback();
+                return;
+            }
             synth.cancel();
 
-            const cleanText = text.replace(/[*#_~`]/g, '').trim();
+            const cleanText = String(text || '').replace(/[*#_~`]/g, '').trim();
+            if (!cleanText) {
+                if (onCompleteCallback) onCompleteCallback();
+                return;
+            }
             const utterance = new SpeechSynthesisUtterance(cleanText);
             utterance.lang = langConfig[currentLang].voice;
             utterance.rate = 0.92;
             utterance.pitch = 1.0;
 
-            // Pick the best available Hindi/regional voice
-            const voices = synth.getVoices();
-            const regionalVoice = voices.find(v => v.lang.startsWith(utterance.lang.split('-')[0]) || v.name.includes('Hindi') || v.name.includes('India'));
+            const regionalVoice = pickBestVoice(synth.getVoices(), utterance.lang);
             if (regionalVoice) {
                 utterance.voice = regionalVoice;
             }
@@ -1593,13 +1831,13 @@
         }
 
         function speakGreeting() {
-            speak(langConfig[currentLang].greeting);
+            speak(langConfig[currentLang].greeting, undefined, true);
         }
 
         function speakCurrentBubble(btn) {
             const bubble = btn.closest('.msg-group').querySelector('.msg-bubble');
             if (bubble) {
-                speak(bubble.innerText);
+                speak(bubble.innerText, undefined, true);
             }
         }
 
@@ -1631,6 +1869,7 @@
            Input Handlers
            -------------------------------------------------------------------------- */
         function sendText() {
+            if (isProcessing) return;
             const input = document.getElementById('textInput');
             const val = input.value.trim();
             if (!val) return;
@@ -1645,7 +1884,7 @@
         /* --------------------------------------------------------------------------
            Web Share API
            -------------------------------------------------------------------------- */
-        async function shareAnswer(text) {
+        async function shareAnswer(text, btnEl) {
             const shareData = {
                 title: 'MANAS AI IT Guru',
                 text: `MANAS AI IT Guru ने बताया:\n\n"${text}"\n\nसीखो IT अपनी भाषा में: https://divyarajsingh2021-pixel.github.io/Manas-Ai/`,
@@ -1655,12 +1894,38 @@
             if (navigator.share) {
                 try {
                     await navigator.share(shareData);
+                    return;
                 } catch (err) {
+                    if (err && err.name === 'AbortError') return;
                     console.log('Share canceled or failed', err);
                 }
-            } else {
-                navigator.clipboard.writeText(shareData.text);
-                alert("जवाब कॉपी हो गया! WhatsApp पर शेयर करें 📋");
+            }
+
+            let copied = false;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(shareData.text);
+                    copied = true;
+                }
+            } catch (err) {
+                console.warn('Clipboard API unavailable', err);
+            }
+
+            if (!copied) {
+                const ta = document.createElement('textarea');
+                ta.value = shareData.text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try { copied = document.execCommand('copy'); } catch (_) {}
+                ta.remove();
+            }
+
+            if (btnEl) {
+                const original = btnEl.innerHTML;
+                btnEl.innerHTML = copied ? '✅ Copied!' : '⚠️ Copy failed';
+                setTimeout(() => { btnEl.innerHTML = original; }, 1800);
             }
         }
 
@@ -1691,14 +1956,25 @@
             });
         }
 
+        function setApiBadge(isLive) {
+            const badge = document.getElementById('apiBadge');
+            if (!badge) return;
+            badge.textContent = isLive ? '⚡ Free AI Live' : '📚 Offline Guru';
+        }
+
         function setupNetworkListeners() {
             const banner = document.getElementById('offlineBanner');
-            window.addEventListener('offline', () => { banner.style.display = 'block'; });
-            window.addEventListener('online', () => { banner.style.display = 'none'; });
+            const sync = () => {
+                banner.style.display = navigator.onLine ? 'none' : 'block';
+                setApiBadge(navigator.onLine);
+            };
+            sync();
+            window.addEventListener('offline', sync);
+            window.addEventListener('online', sync);
         }
 
         function escapeHtml(str) {
-            return str
+            return String(str ?? '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
