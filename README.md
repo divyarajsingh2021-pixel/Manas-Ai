@@ -6,7 +6,7 @@
 [![Tech Stack](https://img.shields.io/badge/Stack-HTML5%20%7C%20CSS3%20%7C%20JS-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](#-tech-stack--technologies)
 [![Speech API](https://img.shields.io/badge/Web%20Speech-STT%20%26%20TTS-6366f1?style=for-the-badge&logo=googlechrome&logoColor=white)](#-how-it-works)
 [![PWA Ready](https://img.shields.io/badge/PWA-Installable-purple?style=for-the-badge&logo=pwa&logoColor=white)](#-progressive-web-app-pwa)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge)](http://makeapullrequest.com)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge)](https://makeapullrequest.com)
 
 ---
 
